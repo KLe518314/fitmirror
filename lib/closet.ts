@@ -1,0 +1,275 @@
+// FitMirror — wardrobe data + rule-based outfit engine.
+// Placeholder garments are original illustrations (see components/GarmentArt.tsx).
+// No brand names, no stock photos, no trademarked images anywhere.
+
+export type Category =
+  | "Top"
+  | "Bottom"
+  | "Outerwear"
+  | "Dress"
+  | "Shoes"
+  | "Accessory";
+
+export type GarmentKind =
+  | "tee"
+  | "shirt"
+  | "blouse"
+  | "sweater"
+  | "jacket"
+  | "coat"
+  | "trousers"
+  | "jeans"
+  | "skirt"
+  | "dress"
+  | "sneakers"
+  | "boots"
+  | "scarf";
+
+export interface Garment {
+  id: string;
+  name: string;
+  /** Short descriptive title — sent to Clothsy so the engine knows the garment type. */
+  title: string;
+  kind: GarmentKind;
+  category: Category;
+  color: string;
+  /** Hex used by the SVG illustration. */
+  hex: string;
+  priceUsd: number;
+  /** Times worn so far (owned pieces only). */
+  wears: number;
+  /** true = already in your closet, false = suggested new purchase. */
+  owned: boolean;
+  /** Data URL of a user-uploaded photo (user-added garments only). */
+  imageUrl?: string;
+  /** Public URL of a garment photo, when one exists (needed for live try-on). */
+  garmentPhotoUrl?: string;
+}
+
+export function costPerWear(g: Garment): number {
+  if (!g.owned) return g.priceUsd / 30; // amortised over 30 projected wears
+  return g.wears > 0 ? g.priceUsd / g.wears : g.priceUsd;
+}
+
+export const fmtUsd = (n: number) => `$${n.toFixed(2)}`;
+
+/** The starter closet: 10 owned placeholder pieces. Replace with your own photos later. */
+export const STARTER_CLOSET: Garment[] = [
+  { id: "tee-white", name: "White crew-neck tee", title: "White cotton crew-neck T-shirt", kind: "tee", category: "Top", color: "White", hex: "#f1f5f9", priceUsd: 18, wears: 42, owned: true },
+  { id: "shirt-oxford", name: "Blue Oxford shirt", title: "Blue Oxford button-down shirt", kind: "shirt", category: "Top", color: "Light blue", hex: "#93c5fd", priceUsd: 45, wears: 18, owned: true },
+  { id: "sweater-grey", name: "Grey knit sweater", title: "Grey knit crew-neck sweater", kind: "sweater", category: "Top", color: "Grey", hex: "#9ca3af", priceUsd: 58, wears: 12, owned: true },
+  { id: "jacket-denim", name: "Denim jacket", title: "Indigo denim jacket", kind: "jacket", category: "Outerwear", color: "Indigo", hex: "#3b6ea5", priceUsd: 78, wears: 25, owned: true },
+  { id: "coat-trench", name: "Camel trench coat", title: "Camel wool-blend trench coat", kind: "coat", category: "Outerwear", color: "Camel", hex: "#c19a6b", priceUsd: 120, wears: 9, owned: true },
+  { id: "trousers-black", name: "Black straight trousers", title: "Black straight-leg trousers", kind: "trousers", category: "Bottom", color: "Black", hex: "#1f2937", priceUsd: 52, wears: 30, owned: true },
+  { id: "jeans-slim", name: "Slim indigo jeans", title: "Indigo slim-fit jeans", kind: "jeans", category: "Bottom", color: "Indigo", hex: "#2f4d7a", priceUsd: 64, wears: 55, owned: true },
+  { id: "skirt-midi", name: "Navy pleated midi skirt", title: "Navy pleated midi skirt", kind: "skirt", category: "Bottom", color: "Navy", hex: "#1e3a5f", priceUsd: 48, wears: 7, owned: true },
+  { id: "sneakers-white", name: "White leather sneakers", title: "White leather sneakers", kind: "sneakers", category: "Shoes", color: "White", hex: "#e5e7eb", priceUsd: 85, wears: 60, owned: true },
+  { id: "boots-brown", name: "Brown ankle boots", title: "Brown leather ankle boots", kind: "boots", category: "Shoes", color: "Brown", hex: "#7c4a21", priceUsd: 110, wears: 15, owned: true },
+];
+
+/** Suggested new pieces — the "one missing item" each outfit may recommend. */
+export const SUGGESTED_PIECES: Garment[] = [
+  { id: "new-overshirt", name: "Olive utility overshirt", title: "Olive cotton utility overshirt", kind: "shirt", category: "Outerwear", color: "Olive", hex: "#6b7c4a", priceUsd: 56, wears: 0, owned: false },
+  { id: "new-blouse", name: "Burgundy silk blouse", title: "Burgundy silk blouse", kind: "blouse", category: "Top", color: "Burgundy", hex: "#7f1d3a", priceUsd: 68, wears: 0, owned: false },
+  { id: "new-trousers", name: "Charcoal wide-leg trousers", title: "Charcoal pleated wide-leg trousers", kind: "trousers", category: "Bottom", color: "Charcoal", hex: "#374151", priceUsd: 72, wears: 0, owned: false },
+];
+
+export type Occasion = "Commute" | "Date" | "Interview" | "Travel";
+
+export const OCCASIONS: { id: Occasion; blurb: string }[] = [
+  { id: "Commute", blurb: "Smart, comfortable, all-day" },
+  { id: "Date", blurb: "Polished but relaxed" },
+  { id: "Interview", blurb: "Sharp, confident, minimal" },
+  { id: "Travel", blurb: "Layers, comfort, one bag" },
+];
+
+export interface Outfit {
+  id: string;
+  name: string;
+  occasion: Occasion;
+  items: Garment[];
+  /** The one piece you don't own yet (may be undefined = fully from your closet). */
+  newPiece?: Garment;
+  reason: string;
+  /** % of pieces already in your closet. */
+  ownScore: number;
+  /** Average cost per wear across the outfit. */
+  costPerWear: number;
+}
+
+interface OutfitTemplate {
+  name: string;
+  pick: { category: Category; kinds: GarmentKind[] }[];
+  newPieceId?: string;
+  reason: string;
+}
+
+const TEMPLATES: Record<Occasion, OutfitTemplate[]> = {
+  Commute: [
+    {
+      name: "Sharp Commute",
+      pick: [
+        { category: "Top", kinds: ["shirt"] },
+        { category: "Bottom", kinds: ["trousers"] },
+        { category: "Outerwear", kinds: ["coat"] },
+        { category: "Shoes", kinds: ["boots"] },
+      ],
+      reason: "Oxford shirt + straight trousers reads office-ready, the trench finishes it, and boots handle the walk to the station.",
+    },
+    {
+      name: "Smart Casual Commute",
+      pick: [
+        { category: "Top", kinds: ["sweater"] },
+        { category: "Bottom", kinds: ["jeans"] },
+        { category: "Outerwear", kinds: ["jacket"] },
+        { category: "Shoes", kinds: ["sneakers"] },
+      ],
+      newPieceId: "new-overshirt",
+      reason: "Knit + jeans is your most-worn combo. Swap the denim jacket for an olive overshirt and the whole outfit gets one new anchor piece.",
+    },
+    {
+      name: "Minimal Monday",
+      pick: [
+        { category: "Top", kinds: ["tee"] },
+        { category: "Bottom", kinds: ["trousers"] },
+        { category: "Outerwear", kinds: ["coat"] },
+        { category: "Shoes", kinds: ["sneakers"] },
+      ],
+      reason: "A white tee under a trench is the lowest-effort smart look you own — everything here already earns its cost per wear.",
+    },
+  ],
+  Date: [
+    {
+      name: "Evening Ease",
+      pick: [
+        { category: "Top", kinds: ["sweater"] },
+        { category: "Bottom", kinds: ["skirt"] },
+        { category: "Shoes", kinds: ["boots"] },
+      ],
+      reason: "Soft knit against a pleated midi skirt, boots to ground it — polished without looking like you tried too hard.",
+    },
+    {
+      name: "Denim Date",
+      pick: [
+        { category: "Top", kinds: ["shirt"] },
+        { category: "Bottom", kinds: ["jeans"] },
+        { category: "Outerwear", kinds: ["jacket"] },
+        { category: "Shoes", kinds: ["sneakers"] },
+      ],
+      newPieceId: "new-blouse",
+      reason: "Your jeans + denim jacket base is solid. One burgundy silk blouse lifts it from daytime to evening — the only thing to buy.",
+    },
+    {
+      name: "Classic & Clean",
+      pick: [
+        { category: "Top", kinds: ["tee"] },
+        { category: "Bottom", kinds: ["skirt"] },
+        { category: "Outerwear", kinds: ["coat"] },
+        { category: "Shoes", kinds: ["boots"] },
+      ],
+      reason: "White tee, navy skirt, camel trench: three neutrals that always work together, zero new purchases needed.",
+    },
+  ],
+  Interview: [
+    {
+      name: "Boardroom Ready",
+      pick: [
+        { category: "Top", kinds: ["shirt"] },
+        { category: "Bottom", kinds: ["trousers"] },
+        { category: "Outerwear", kinds: ["coat"] },
+        { category: "Shoes", kinds: ["boots"] },
+      ],
+      reason: "Crisp Oxford, pressed trousers, trench over the arm — the interviewer remembers you, not the outfit. Exactly the point.",
+    },
+    {
+      name: "Modern Professional",
+      pick: [
+        { category: "Top", kinds: ["sweater"] },
+        { category: "Bottom", kinds: ["trousers"] },
+        { category: "Outerwear", kinds: ["coat"] },
+        { category: "Shoes", kinds: ["boots"] },
+      ],
+      newPieceId: "new-trousers",
+      reason: "A fine knit under a trench looks considered and calm. Wide-leg charcoal trousers would modernise the silhouette in one move.",
+    },
+    {
+      name: "Quiet Confidence",
+      pick: [
+        { category: "Top", kinds: ["shirt"] },
+        { category: "Bottom", kinds: ["jeans"] },
+        { category: "Outerwear", kinds: ["coat"] },
+        { category: "Shoes", kinds: ["boots"] },
+      ],
+      reason: "For a creative-role interview: dark jeans, Oxford shirt, trench. Smart, but still you.",
+    },
+  ],
+  Travel: [
+    {
+      name: "One-Bag Travel",
+      pick: [
+        { category: "Top", kinds: ["tee"] },
+        { category: "Bottom", kinds: ["jeans"] },
+        { category: "Outerwear", kinds: ["jacket"] },
+        { category: "Shoes", kinds: ["sneakers"] },
+      ],
+      reason: "Tee, jeans, denim jacket, sneakers — every piece earns its place in one bag, and layers handle any arrival weather.",
+    },
+    {
+      name: "Airport Layers",
+      pick: [
+        { category: "Top", kinds: ["sweater"] },
+        { category: "Bottom", kinds: ["trousers"] },
+        { category: "Outerwear", kinds: ["coat"] },
+        { category: "Shoes", kinds: ["sneakers"] },
+      ],
+      newPieceId: "new-overshirt",
+      reason: "Knit + trench for the cold cabin, sneakers for the terminal. An olive overshirt packs flat as a spare layer.",
+    },
+    {
+      name: "City Day Out",
+      pick: [
+        { category: "Top", kinds: ["shirt"] },
+        { category: "Bottom", kinds: ["jeans"] },
+        { category: "Outerwear", kinds: ["coat"] },
+        { category: "Shoes", kinds: ["boots"] },
+      ],
+      reason: "Oxford under a trench with boots: walk-all-day comfort that still looks right in photos.",
+    },
+  ],
+};
+
+/** Rule-based planner. LLM reasons plug in later via lib/stylist.ts. */
+export function planOutfits(occasion: Occasion, closet: Garment[]): Outfit[] {
+  const all = [...closet, ...SUGGESTED_PIECES];
+  return TEMPLATES[occasion].map((t, i) => {
+    const items: Garment[] = [];
+    for (const slot of t.pick) {
+      const found =
+        all.find(
+          (g) =>
+            g.category === slot.category &&
+            slot.kinds.includes(g.kind) &&
+            !items.some((x) => x.id === g.id),
+        ) ??
+        all.find((g) => g.category === slot.category && !items.some((x) => x.id === g.id));
+      if (found) items.push(found);
+    }
+    const newPiece = t.newPieceId
+      ? SUGGESTED_PIECES.find((g) => g.id === t.newPieceId)
+      : undefined;
+    const ownedCount = items.filter((g) => g.owned).length;
+    const allPieces = newPiece ? [...items, newPiece] : items;
+    const cpw =
+      allPieces.reduce((s, g) => s + costPerWear(g), 0) / Math.max(allPieces.length, 1);
+    return {
+      id: `${occasion}-${i}`,
+      name: t.name,
+      occasion,
+      items,
+      newPiece,
+      reason: t.reason,
+      ownScore: Math.round((ownedCount / Math.max(items.length, 1)) * 100),
+      costPerWear: cpw,
+    };
+  });
+}
