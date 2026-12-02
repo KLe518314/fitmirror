@@ -56,13 +56,13 @@ export function costPerWear(g: Garment): number {
 
 export const fmtUsd = (n: number) => `$${n.toFixed(2)}`;
 
-/** The starter closet: 10 owned pieces — 9 original illustrations + 1 real photo (black down jacket). Swap the rest in as real photos arrive. */
+/** The starter closet: 10 owned pieces — 8 original illustrations + 2 real photos (black down jacket, black fleece jacket). Swap the rest in as real photos arrive. */
 export const STARTER_CLOSET: Garment[] = [
   { id: "tee-white", name: "White crew-neck tee", title: "White cotton crew-neck T-shirt", kind: "tee", category: "Top", color: "White", hex: "#f1f5f9", priceUsd: 18, wears: 42, owned: true },
   { id: "shirt-oxford", name: "Blue Oxford shirt", title: "Blue Oxford button-down shirt", kind: "shirt", category: "Top", color: "Light blue", hex: "#93c5fd", priceUsd: 45, wears: 18, owned: true },
   { id: "sweater-grey", name: "Grey knit sweater", title: "Grey knit crew-neck sweater", kind: "sweater", category: "Top", color: "Grey", hex: "#9ca3af", priceUsd: 58, wears: 12, owned: true },
   { id: "jacket-anta-down", name: "Black down jacket", title: "Black puffer down jacket", kind: "jacket", category: "Outerwear", color: "Black", hex: "#1f2937", priceUsd: 0, wears: 0, owned: true, priceUnknown: true, imageUrl: "/closet/anta-down-jacket.jpg", garmentPhotoUrl: "https://fitmirror-teal.vercel.app/closet/anta-down-jacket.jpg" },
-  { id: "coat-trench", name: "Camel trench coat", title: "Camel wool-blend trench coat", kind: "coat", category: "Outerwear", color: "Camel", hex: "#c19a6b", priceUsd: 120, wears: 9, owned: true },
+  { id: "jacket-fleece-black", name: "Black fleece jacket", title: "Black fleece zip-up jacket", kind: "jacket", category: "Outerwear", color: "Black", hex: "#1f2937", priceUsd: 0, wears: 0, owned: true, priceUnknown: true, imageUrl: "/closet/black-fleece-jacket.jpg", garmentPhotoUrl: "https://fitmirror-teal.vercel.app/closet/black-fleece-jacket.jpg" },
   { id: "trousers-black", name: "Black straight trousers", title: "Black straight-leg trousers", kind: "trousers", category: "Bottom", color: "Black", hex: "#1f2937", priceUsd: 52, wears: 30, owned: true },
   { id: "jeans-slim", name: "Slim indigo jeans", title: "Indigo slim-fit jeans", kind: "jeans", category: "Bottom", color: "Indigo", hex: "#2f4d7a", priceUsd: 64, wears: 55, owned: true },
   { id: "skirt-midi", name: "Navy pleated midi skirt", title: "Navy pleated midi skirt", kind: "skirt", category: "Bottom", color: "Navy", hex: "#1e3a5f", priceUsd: 48, wears: 7, owned: true },
@@ -117,7 +117,7 @@ const TEMPLATES: Record<Occasion, OutfitTemplate[]> = {
         { category: "Outerwear", kinds: ["coat"] },
         { category: "Shoes", kinds: ["boots"] },
       ],
-      reason: "Oxford shirt + straight trousers reads office-ready, the trench finishes it, and boots handle the walk to the station.",
+      reason: "Oxford shirt + straight trousers reads office-ready, the down jacket finishes it, and boots handle the walk to the station.",
     },
     {
       name: "Smart Casual Commute",
@@ -138,7 +138,7 @@ const TEMPLATES: Record<Occasion, OutfitTemplate[]> = {
         { category: "Outerwear", kinds: ["coat"] },
         { category: "Shoes", kinds: ["sneakers"] },
       ],
-      reason: "A white tee under a trench is the lowest-effort smart look you own — everything here already earns its cost per wear.",
+      reason: "A white tee under your down jacket is the lowest-effort smart look you own — everything here already earns its cost per wear.",
     },
   ],
   Date: [
@@ -170,7 +170,7 @@ const TEMPLATES: Record<Occasion, OutfitTemplate[]> = {
         { category: "Outerwear", kinds: ["coat"] },
         { category: "Shoes", kinds: ["boots"] },
       ],
-      reason: "White tee, navy skirt, camel trench: three neutrals that always work together, zero new purchases needed.",
+      reason: "White tee, navy skirt, black down jacket: three neutrals that always work together, zero new purchases needed.",
     },
   ],
   Interview: [
@@ -182,7 +182,7 @@ const TEMPLATES: Record<Occasion, OutfitTemplate[]> = {
         { category: "Outerwear", kinds: ["coat"] },
         { category: "Shoes", kinds: ["boots"] },
       ],
-      reason: "Crisp Oxford, pressed trousers, trench over the arm — the interviewer remembers you, not the outfit. Exactly the point.",
+      reason: "Crisp Oxford, pressed trousers, down jacket over the arm — the interviewer remembers you, not the outfit. Exactly the point.",
     },
     {
       name: "Modern Professional",
@@ -193,7 +193,7 @@ const TEMPLATES: Record<Occasion, OutfitTemplate[]> = {
         { category: "Shoes", kinds: ["boots"] },
       ],
       newPieceId: "new-trousers",
-      reason: "A fine knit under a trench looks considered and calm. Wide-leg charcoal trousers would modernise the silhouette in one move.",
+      reason: "A fine knit under your down jacket looks considered and calm. Wide-leg charcoal trousers would modernise the silhouette in one move.",
     },
     {
       name: "Quiet Confidence",
@@ -203,7 +203,7 @@ const TEMPLATES: Record<Occasion, OutfitTemplate[]> = {
         { category: "Outerwear", kinds: ["coat"] },
         { category: "Shoes", kinds: ["boots"] },
       ],
-      reason: "For a creative-role interview: dark jeans, Oxford shirt, trench. Smart, but still you.",
+      reason: "For a creative-role interview: dark jeans, Oxford shirt, down jacket. Smart, but still you.",
     },
   ],
   Travel: [
@@ -226,7 +226,7 @@ const TEMPLATES: Record<Occasion, OutfitTemplate[]> = {
         { category: "Shoes", kinds: ["sneakers"] },
       ],
       newPieceId: "new-overshirt",
-      reason: "Knit + trench for the cold cabin, sneakers for the terminal. An olive overshirt packs flat as a spare layer.",
+      reason: "Knit + down jacket for the cold cabin, sneakers for the terminal. An olive overshirt packs flat as a spare layer.",
     },
     {
       name: "City Day Out",
@@ -236,7 +236,7 @@ const TEMPLATES: Record<Occasion, OutfitTemplate[]> = {
         { category: "Outerwear", kinds: ["coat"] },
         { category: "Shoes", kinds: ["boots"] },
       ],
-      reason: "Oxford under a trench with boots: walk-all-day comfort that still looks right in photos.",
+      reason: "Oxford under your down jacket with boots: walk-all-day comfort that still looks right in photos.",
     },
   ],
 };

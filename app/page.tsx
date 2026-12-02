@@ -427,8 +427,9 @@ export default function Home() {
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-xl font-bold">Step 2 — Your closet</h2>
             <p className="text-sm text-stone-500">
-              1 real piece from your closet so far (black down jacket) — the
-              rest are original illustrations until your photos arrive.
+              2 real pieces from your closet so far (black down jacket, black
+              fleece jacket) — the rest are original illustrations until your
+              photos arrive.
             </p>
           </div>
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
