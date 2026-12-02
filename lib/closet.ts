@@ -56,10 +56,10 @@ export function costPerWear(g: Garment): number {
 
 export const fmtUsd = (n: number) => `$${n.toFixed(2)}`;
 
-/** The starter closet: 10 owned pieces — 8 original illustrations + 2 real photos (black down jacket, black fleece jacket). Swap the rest in as real photos arrive. */
+/** The starter closet: 10 owned pieces — 7 original illustrations + 3 real photos (black down jacket, black fleece jacket, white shirt). Swap the rest in as real photos arrive. */
 export const STARTER_CLOSET: Garment[] = [
   { id: "tee-white", name: "White crew-neck tee", title: "White cotton crew-neck T-shirt", kind: "tee", category: "Top", color: "White", hex: "#f1f5f9", priceUsd: 18, wears: 42, owned: true },
-  { id: "shirt-oxford", name: "Blue Oxford shirt", title: "Blue Oxford button-down shirt", kind: "shirt", category: "Top", color: "Light blue", hex: "#93c5fd", priceUsd: 45, wears: 18, owned: true },
+  { id: "shirt-white", name: "White dress shirt", title: "White long-sleeve button-down shirt", kind: "shirt", category: "Top", color: "White", hex: "#f8fafc", priceUsd: 0, wears: 0, owned: true, priceUnknown: true, imageUrl: "/closet/white-shirt.jpg", garmentPhotoUrl: "https://fitmirror-teal.vercel.app/closet/white-shirt.jpg" },
   { id: "sweater-grey", name: "Grey knit sweater", title: "Grey knit crew-neck sweater", kind: "sweater", category: "Top", color: "Grey", hex: "#9ca3af", priceUsd: 58, wears: 12, owned: true },
   { id: "jacket-anta-down", name: "Black down jacket", title: "Black puffer down jacket", kind: "jacket", category: "Outerwear", color: "Black", hex: "#1f2937", priceUsd: 0, wears: 0, owned: true, priceUnknown: true, imageUrl: "/closet/anta-down-jacket.jpg", garmentPhotoUrl: "https://fitmirror-teal.vercel.app/closet/anta-down-jacket.jpg" },
   { id: "jacket-fleece-black", name: "Black fleece jacket", title: "Black fleece zip-up jacket", kind: "jacket", category: "Outerwear", color: "Black", hex: "#1f2937", priceUsd: 0, wears: 0, owned: true, priceUnknown: true, imageUrl: "/closet/black-fleece-jacket.jpg", garmentPhotoUrl: "https://fitmirror-teal.vercel.app/closet/black-fleece-jacket.jpg" },
@@ -117,7 +117,7 @@ const TEMPLATES: Record<Occasion, OutfitTemplate[]> = {
         { category: "Outerwear", kinds: ["coat"] },
         { category: "Shoes", kinds: ["boots"] },
       ],
-      reason: "Oxford shirt + straight trousers reads office-ready, the down jacket finishes it, and boots handle the walk to the station.",
+      reason: "White shirt + straight trousers reads office-ready, the down jacket finishes it, and boots handle the walk to the station.",
     },
     {
       name: "Smart Casual Commute",
@@ -182,7 +182,7 @@ const TEMPLATES: Record<Occasion, OutfitTemplate[]> = {
         { category: "Outerwear", kinds: ["coat"] },
         { category: "Shoes", kinds: ["boots"] },
       ],
-      reason: "Crisp Oxford, pressed trousers, down jacket over the arm — the interviewer remembers you, not the outfit. Exactly the point.",
+      reason: "Crisp white shirt, pressed trousers, down jacket over the arm — the interviewer remembers you, not the outfit. Exactly the point.",
     },
     {
       name: "Modern Professional",
@@ -203,7 +203,7 @@ const TEMPLATES: Record<Occasion, OutfitTemplate[]> = {
         { category: "Outerwear", kinds: ["coat"] },
         { category: "Shoes", kinds: ["boots"] },
       ],
-      reason: "For a creative-role interview: dark jeans, Oxford shirt, down jacket. Smart, but still you.",
+      reason: "For a creative-role interview: dark jeans, white shirt, down jacket. Smart, but still you.",
     },
   ],
   Travel: [
@@ -236,7 +236,7 @@ const TEMPLATES: Record<Occasion, OutfitTemplate[]> = {
         { category: "Outerwear", kinds: ["coat"] },
         { category: "Shoes", kinds: ["boots"] },
       ],
-      reason: "Oxford under your down jacket with boots: walk-all-day comfort that still looks right in photos.",
+      reason: "White shirt under your down jacket with boots: walk-all-day comfort that still looks right in photos.",
     },
   ],
 };
