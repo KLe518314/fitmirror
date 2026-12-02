@@ -38,6 +38,8 @@ export interface Garment {
   priceUsd: number;
   /** Times worn so far (owned pieces only). */
   wears: number;
+  /** true = price/wears not recorded yet (real piece, price unknown) — cost-per-wear shows as "—" and is excluded from averages. */
+  priceUnknown?: boolean;
   /** true = already in your closet, false = suggested new purchase. */
   owned: boolean;
   /** Data URL of a user-uploaded photo (user-added garments only). */
@@ -47,18 +49,19 @@ export interface Garment {
 }
 
 export function costPerWear(g: Garment): number {
+  if (g.priceUnknown) return 0; // excluded from averages by callers
   if (!g.owned) return g.priceUsd / 30; // amortised over 30 projected wears
   return g.wears > 0 ? g.priceUsd / g.wears : g.priceUsd;
 }
 
 export const fmtUsd = (n: number) => `$${n.toFixed(2)}`;
 
-/** The starter closet: 10 owned placeholder pieces. Replace with your own photos later. */
+/** The starter closet: 10 owned pieces — 9 original illustrations + 1 real photo (black down jacket). Swap the rest in as real photos arrive. */
 export const STARTER_CLOSET: Garment[] = [
   { id: "tee-white", name: "White crew-neck tee", title: "White cotton crew-neck T-shirt", kind: "tee", category: "Top", color: "White", hex: "#f1f5f9", priceUsd: 18, wears: 42, owned: true },
   { id: "shirt-oxford", name: "Blue Oxford shirt", title: "Blue Oxford button-down shirt", kind: "shirt", category: "Top", color: "Light blue", hex: "#93c5fd", priceUsd: 45, wears: 18, owned: true },
   { id: "sweater-grey", name: "Grey knit sweater", title: "Grey knit crew-neck sweater", kind: "sweater", category: "Top", color: "Grey", hex: "#9ca3af", priceUsd: 58, wears: 12, owned: true },
-  { id: "jacket-denim", name: "Denim jacket", title: "Indigo denim jacket", kind: "jacket", category: "Outerwear", color: "Indigo", hex: "#3b6ea5", priceUsd: 78, wears: 25, owned: true },
+  { id: "jacket-anta-down", name: "Black down jacket", title: "Black puffer down jacket", kind: "jacket", category: "Outerwear", color: "Black", hex: "#1f2937", priceUsd: 0, wears: 0, owned: true, priceUnknown: true, imageUrl: "/closet/anta-down-jacket.jpg", garmentPhotoUrl: "https://fitmirror-teal.vercel.app/closet/anta-down-jacket.jpg" },
   { id: "coat-trench", name: "Camel trench coat", title: "Camel wool-blend trench coat", kind: "coat", category: "Outerwear", color: "Camel", hex: "#c19a6b", priceUsd: 120, wears: 9, owned: true },
   { id: "trousers-black", name: "Black straight trousers", title: "Black straight-leg trousers", kind: "trousers", category: "Bottom", color: "Black", hex: "#1f2937", priceUsd: 52, wears: 30, owned: true },
   { id: "jeans-slim", name: "Slim indigo jeans", title: "Indigo slim-fit jeans", kind: "jeans", category: "Bottom", color: "Indigo", hex: "#2f4d7a", priceUsd: 64, wears: 55, owned: true },
@@ -125,7 +128,7 @@ const TEMPLATES: Record<Occasion, OutfitTemplate[]> = {
         { category: "Shoes", kinds: ["sneakers"] },
       ],
       newPieceId: "new-overshirt",
-      reason: "Knit + jeans is your most-worn combo. Swap the denim jacket for an olive overshirt and the whole outfit gets one new anchor piece.",
+      reason: "Knit + jeans is your most-worn combo. Swap the down jacket for an olive overshirt and the whole outfit gets one new anchor piece.",
     },
     {
       name: "Minimal Monday",
@@ -157,7 +160,7 @@ const TEMPLATES: Record<Occasion, OutfitTemplate[]> = {
         { category: "Shoes", kinds: ["sneakers"] },
       ],
       newPieceId: "new-blouse",
-      reason: "Your jeans + denim jacket base is solid. One burgundy silk blouse lifts it from daytime to evening — the only thing to buy.",
+      reason: "Your jeans + down jacket base is solid. One burgundy silk blouse lifts it from daytime to evening — the only thing to buy.",
     },
     {
       name: "Classic & Clean",
@@ -212,7 +215,7 @@ const TEMPLATES: Record<Occasion, OutfitTemplate[]> = {
         { category: "Outerwear", kinds: ["jacket"] },
         { category: "Shoes", kinds: ["sneakers"] },
       ],
-      reason: "Tee, jeans, denim jacket, sneakers — every piece earns its place in one bag, and layers handle any arrival weather.",
+      reason: "Tee, jeans, down jacket, sneakers — every piece earns its place in one bag, and layers handle any arrival weather.",
     },
     {
       name: "Airport Layers",
@@ -259,8 +262,11 @@ export function planOutfits(occasion: Occasion, closet: Garment[]): Outfit[] {
       : undefined;
     const ownedCount = items.filter((g) => g.owned).length;
     const allPieces = newPiece ? [...items, newPiece] : items;
+    const priced = allPieces.filter((g) => !g.priceUnknown);
     const cpw =
-      allPieces.reduce((s, g) => s + costPerWear(g), 0) / Math.max(allPieces.length, 1);
+      priced.length > 0
+        ? priced.reduce((s, g) => s + costPerWear(g), 0) / priced.length
+        : 0;
     return {
       id: `${occasion}-${i}`,
       name: t.name,

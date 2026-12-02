@@ -308,9 +308,10 @@ export default function Home() {
   }
 
   const ownCount = closet.filter((g) => g.owned).length;
+  const pricedCloset = closet.filter((g) => !g.priceUnknown);
   const avgCpw =
-    closet.length > 0
-      ? closet.reduce((s, g) => s + costPerWear(g), 0) / closet.length
+    pricedCloset.length > 0
+      ? pricedCloset.reduce((s, g) => s + costPerWear(g), 0) / pricedCloset.length
       : 0;
 
   return (
@@ -426,8 +427,8 @@ export default function Home() {
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-xl font-bold">Step 2 — Your closet</h2>
             <p className="text-sm text-stone-500">
-              Starter closet shown with original illustrations — swap in your own
-              photos below.
+              1 real piece from your closet so far (black down jacket) — the
+              rest are original illustrations until your photos arrive.
             </p>
           </div>
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -448,8 +449,14 @@ export default function Home() {
                     {KIND_LABELS[g.kind]} · {g.color} · {g.owned ? "Owned" : "Suggested"}
                   </p>
                   <p className="mt-1 text-xs text-stone-600">
-                    {fmtUsd(g.priceUsd)} · {g.wears} wears ·{" "}
-                    <span className="font-semibold text-amber-700">{fmtUsd(costPerWear(g))}/wear</span>
+                    {g.priceUnknown ? (
+                      "Price not set yet"
+                    ) : (
+                      <>
+                        {fmtUsd(g.priceUsd)} · {g.wears} wears ·{" "}
+                        <span className="font-semibold text-amber-700">{fmtUsd(costPerWear(g))}/wear</span>
+                      </>
+                    )}
                   </p>
                 </div>
               </article>
@@ -547,7 +554,13 @@ export default function Home() {
                     <div className="flex flex-1 flex-wrap gap-2 p-4">
                       {outfit.items.map((g) => (
                         <span key={g.id} className="flex items-center gap-2 rounded-lg bg-stone-50 px-2 py-1 text-xs font-semibold ring-1 ring-stone-200">
-                          <span className="h-8 w-8"><GarmentArt kind={g.kind} hex={g.hex} label={g.name} /></span>
+                          <span className="h-8 w-8 overflow-hidden rounded">
+                            {g.imageUrl ? (
+                              <img src={g.imageUrl} alt={g.name} className="h-full w-full object-cover" />
+                            ) : (
+                              <GarmentArt kind={g.kind} hex={g.hex} label={g.name} />
+                            )}
+                          </span>
                           {g.name}
                         </span>
                       ))}
