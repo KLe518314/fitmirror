@@ -19,6 +19,9 @@ import { explainOutfit } from "@/lib/stylist";
 
 const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
 
+/** Bundled demo model: an original illustration stand-in (public/demo-model.svg). */
+const DEMO_MODEL_URL = "/demo-model.svg";
+
 function fileToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const r = new FileReader();
@@ -127,6 +130,7 @@ const KIND_LABELS: Record<GarmentKind, string> = {
 export default function Home() {
   const [personFile, setPersonFile] = useState<File | null>(null);
   const [personUrl, setPersonUrl] = useState<string | null>(null);
+  const [useDemoModel, setUseDemoModel] = useState(false);
   const [consent, setConsent] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
 
@@ -193,6 +197,7 @@ export default function Home() {
   async function onPhotoChange(file: File | undefined) {
     setPhotoError(null);
     setTryonResult(null);
+    setUseDemoModel(false);
     if (!file) return;
     if (!["image/jpeg", "image/png"].includes(file.type)) {
       setPhotoError("Please upload a JPEG or PNG photo.");
@@ -204,6 +209,17 @@ export default function Home() {
     }
     setPersonFile(file);
     setPersonUrl(await fileToDataUrl(file));
+  }
+
+  /** Demo model: an original illustration stand-in, not a real person.
+      Lets the whole flow run without a photo; mock previews only — a live
+      AI try-on still needs the shopper's own full-body photo. */
+  function useDemoModelPhoto() {
+    setPhotoError(null);
+    setTryonResult(null);
+    setPersonFile(null);
+    setUseDemoModel(true);
+    setPersonUrl(DEMO_MODEL_URL);
   }
 
   function addGarment() {
@@ -244,17 +260,44 @@ export default function Home() {
   async function runTryOn(outfit: Outfit) {
     setTryonError(null);
     setTryonResult(null);
-    if (!personFile) {
-      setTryonError("Upload your full-body photo first (Step 1).");
+    if (!personFile && !useDemoModel) {
+      setTryonError("Upload your full-body photo first (Step 1) — or use the demo model.");
       return;
     }
-    if (!consent) {
+    if (!consent && !useDemoModel) {
       setTryonError("Please tick the consent box first — try-on needs your agreement.");
       return;
     }
     const hero = heroGarment(outfit);
     if (!hero) {
       setTryonError("This outfit has no garment to try on.");
+      return;
+    }
+    // Demo model: mock preview only, composited client-side — no server
+    // call, no credits, no real person involved.
+    if (useDemoModel) {
+      if (serverMode === "live") {
+        setTryonError("The demo model is an illustration — upload your own photo for a live AI try-on.");
+        return;
+      }
+      setTryonBusy(true);
+      try {
+        const resultUrl = await mockComposite(DEMO_MODEL_URL, hero);
+        setTryonResult({
+          url: resultUrl,
+          mode: "mock",
+          message: "MOCK PREVIEW on the demo model — an illustration stand-in, not a real person. Upload your own photo to see the look on you.",
+        });
+        setSelectedOutfit(outfit);
+      } catch {
+        setTryonError("Could not render the demo preview. Try again.");
+      } finally {
+        setTryonBusy(false);
+      }
+      return;
+    }
+    if (!personFile) {
+      setTryonError("Upload your full-body photo first (Step 1) — or use the demo model.");
       return;
     }
     setTryonBusy(true);
@@ -356,7 +399,7 @@ export default function Home() {
           </p>
           <div className="mx-auto mt-8 grid max-w-3xl grid-cols-1 gap-3 text-left sm:grid-cols-3">
             {[
-              ["1 · One photo", "Upload a full-body photo once. It becomes your reusable Fit Avatar."],
+              ["1 · One photo", "Upload a full-body photo once — or use the demo model. It becomes your reusable Fit Avatar."],
               ["2 · Your closet", "Add the clothes you own. We track cost per wear, not just price."],
               ["3 · Full outfits", "Pick an occasion, get 3 outfits, try the look on yourself."],
             ].map(([t, d]) => (
@@ -380,6 +423,8 @@ export default function Home() {
             One clear, full-length photo of yourself (adult only). Your photo stays
             in your browser until you run a try-on — it is only sent to Clothsy&apos;s
             servers with your consent, and only to generate your try-on image.
+            No photo handy? Use the demo model below — an illustration stand-in,
+            not a real person — and the whole flow still works.
           </p>
           <div className="mt-4 flex flex-col gap-4 sm:flex-row">
             <div className="flex-1">
@@ -394,25 +439,43 @@ export default function Home() {
                 onClick={() => photoInputRef.current?.click()}
                 className="w-full rounded-xl bg-stone-900 px-4 py-3 font-semibold text-white hover:bg-stone-700"
               >
-                {personUrl ? "Change photo" : "Upload a full-body photo"}
+                {personUrl && !useDemoModel ? "Change photo" : "Upload a full-body photo"}
+              </button>
+              <button
+                onClick={useDemoModelPhoto}
+                className="mt-2 w-full rounded-xl bg-white px-4 py-3 font-semibold text-stone-800 ring-1 ring-stone-300 hover:bg-stone-100"
+              >
+                {useDemoModel ? "Demo model selected" : "Use the demo model instead"}
               </button>
               {photoError && <p className="mt-2 text-sm font-semibold text-red-600">{photoError}</p>}
-              <label className="mt-4 flex items-start gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={consent}
-                  onChange={(e) => setConsent(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-amber-600"
-                />
-                <span>
-                  I am an adult and I consent to my photo being processed for
-                  virtual try-on.
-                </span>
-              </label>
+              {useDemoModel ? (
+                <p className="mt-4 text-sm text-stone-600">
+                  The demo model is an illustration, not a real person — no consent
+                  needed. Upload your own photo anytime to see looks on you.
+                </p>
+              ) : (
+                <label className="mt-4 flex items-start gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={consent}
+                    onChange={(e) => setConsent(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 accent-amber-600"
+                  />
+                  <span>
+                    I am an adult and I consent to my photo being processed for
+                    virtual try-on.
+                  </span>
+                </label>
+              )}
             </div>
             <div className="flex w-full justify-center sm:w-56">
               {personUrl ? (
-                <img src={personUrl} alt="Your uploaded full-body photo" className="max-h-72 rounded-xl object-contain ring-1 ring-stone-200" />
+                <div className="text-center">
+                  <img src={personUrl} alt={useDemoModel ? "Demo model — illustration stand-in" : "Your uploaded full-body photo"} className="max-h-72 rounded-xl object-contain ring-1 ring-stone-200" />
+                  {useDemoModel && (
+                    <p className="mt-2 text-xs font-semibold text-stone-500">Demo model — illustration stand-in</p>
+                  )}
+                </div>
               ) : (
                 <div className="flex h-56 w-56 items-center justify-center rounded-xl bg-stone-100 text-center text-sm text-stone-500 ring-1 ring-stone-200">
                   Your photo appears here
@@ -609,7 +672,7 @@ export default function Home() {
               <>
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
                   <figure>
-                    <figcaption className="mb-2 text-sm font-semibold text-stone-500">Before — you</figcaption>
+                    <figcaption className="mb-2 text-sm font-semibold text-stone-500">Before — {useDemoModel ? "demo model" : "you"}</figcaption>
                     {personUrl ? (
                       <img src={personUrl} alt="Before try-on" className="max-h-96 w-full rounded-xl object-contain ring-1 ring-stone-200" />
                     ) : (
@@ -674,6 +737,7 @@ export default function Home() {
             <li>The API key is held server-side in <code className="text-amber-300">CLOTHSY_API_KEY</code> — it never ships to the browser.</li>
             <li>One credit per finished try-on; failed try-ons are refunded by Clothsy. This demo runs in mock mode until the hackathon key arrives, so no credits are spent while building.</li>
             <li>Every result is labelled AI-generated, and try-ons only run on photos of consenting adults.</li>
+            <li>The demo model is an original illustration, not a photo of a person — it only ever renders mock previews, never a live try-on.</li>
           </ul>
           <p className="mt-4 text-xs text-stone-400">
             FitMirror — HackTheFashion Global&apos;26, Styling &amp; Wardrobe track. Solo builder: Keke Chen (KLe518314). Suggested pieces are placeholders; no brands are endorsed.
