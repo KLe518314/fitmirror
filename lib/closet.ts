@@ -56,7 +56,7 @@ export function costPerWear(g: Garment): number {
 
 export const fmtUsd = (n: number) => `$${n.toFixed(2)}`;
 
-/** The starter closet: 10 owned pieces — 7 original illustrations + 3 real photos (black down jacket, black fleece jacket, white shirt). Swap the rest in as real photos arrive. */
+/** The starter closet: 10 owned pieces — 6 original illustrations + 4 real photos (black down jacket, black fleece jacket, white shirt, blue jeans). Swap the rest in as real photos arrive. */
 export const STARTER_CLOSET: Garment[] = [
   { id: "tee-white", name: "White crew-neck tee", title: "White cotton crew-neck T-shirt", kind: "tee", category: "Top", color: "White", hex: "#f1f5f9", priceUsd: 18, wears: 42, owned: true },
   { id: "shirt-white", name: "White dress shirt", title: "White long-sleeve button-down shirt", kind: "shirt", category: "Top", color: "White", hex: "#f8fafc", priceUsd: 0, wears: 0, owned: true, priceUnknown: true, imageUrl: "/closet/white-shirt.jpg", garmentPhotoUrl: "https://fitmirror-teal.vercel.app/closet/white-shirt.jpg" },
@@ -64,7 +64,7 @@ export const STARTER_CLOSET: Garment[] = [
   { id: "jacket-anta-down", name: "Black down jacket", title: "Black puffer down jacket", kind: "jacket", category: "Outerwear", color: "Black", hex: "#1f2937", priceUsd: 0, wears: 0, owned: true, priceUnknown: true, imageUrl: "/closet/anta-down-jacket.jpg", garmentPhotoUrl: "https://fitmirror-teal.vercel.app/closet/anta-down-jacket.jpg" },
   { id: "jacket-fleece-black", name: "Black fleece jacket", title: "Black fleece zip-up jacket", kind: "jacket", category: "Outerwear", color: "Black", hex: "#1f2937", priceUsd: 0, wears: 0, owned: true, priceUnknown: true, imageUrl: "/closet/black-fleece-jacket.jpg", garmentPhotoUrl: "https://fitmirror-teal.vercel.app/closet/black-fleece-jacket.jpg" },
   { id: "trousers-black", name: "Black straight trousers", title: "Black straight-leg trousers", kind: "trousers", category: "Bottom", color: "Black", hex: "#1f2937", priceUsd: 52, wears: 30, owned: true },
-  { id: "jeans-slim", name: "Slim indigo jeans", title: "Indigo slim-fit jeans", kind: "jeans", category: "Bottom", color: "Indigo", hex: "#2f4d7a", priceUsd: 64, wears: 55, owned: true },
+  { id: "jeans-blue", name: "Blue jeans", title: "Blue straight-leg jeans", kind: "jeans", category: "Bottom", color: "Blue", hex: "#3b6ea5", priceUsd: 0, wears: 0, owned: true, priceUnknown: true, imageUrl: "/closet/blue-jeans.jpg", garmentPhotoUrl: "https://fitmirror-teal.vercel.app/closet/blue-jeans.jpg" },
   { id: "skirt-midi", name: "Navy pleated midi skirt", title: "Navy pleated midi skirt", kind: "skirt", category: "Bottom", color: "Navy", hex: "#1e3a5f", priceUsd: 48, wears: 7, owned: true },
   { id: "sneakers-white", name: "White leather sneakers", title: "White leather sneakers", kind: "sneakers", category: "Shoes", color: "White", hex: "#e5e7eb", priceUsd: 85, wears: 60, owned: true },
   { id: "boots-brown", name: "Brown ankle boots", title: "Brown leather ankle boots", kind: "boots", category: "Shoes", color: "Brown", hex: "#7c4a21", priceUsd: 110, wears: 15, owned: true },
@@ -128,7 +128,7 @@ const TEMPLATES: Record<Occasion, OutfitTemplate[]> = {
         { category: "Shoes", kinds: ["sneakers"] },
       ],
       newPieceId: "new-overshirt",
-      reason: "Knit + jeans is your most-worn combo. Swap the down jacket for an olive overshirt and the whole outfit gets one new anchor piece.",
+      reason: "Knit + jeans is your go-to combo. Swap the down jacket for an olive overshirt and the whole outfit gets one new anchor piece.",
     },
     {
       name: "Minimal Monday",
@@ -203,7 +203,7 @@ const TEMPLATES: Record<Occasion, OutfitTemplate[]> = {
         { category: "Outerwear", kinds: ["coat"] },
         { category: "Shoes", kinds: ["boots"] },
       ],
-      reason: "For a creative-role interview: dark jeans, white shirt, down jacket. Smart, but still you.",
+      reason: "For a creative-role interview: blue jeans, white shirt, down jacket. Smart, but still you.",
     },
   ],
   Travel: [
