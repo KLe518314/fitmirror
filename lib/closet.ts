@@ -56,11 +56,11 @@ export function costPerWear(g: Garment): number {
 
 export const fmtUsd = (n: number) => `$${n.toFixed(2)}`;
 
-/** The starter closet: 10 owned pieces — 6 original illustrations + 4 real photos (black down jacket, black fleece jacket, white shirt, blue jeans). Swap the rest in as real photos arrive. */
+/** The starter closet: 10 owned pieces — 5 original illustrations + 5 real photos (black down jacket, black fleece jacket, white shirt, blue jeans, cream sweatshirt). Swap the rest in as real photos arrive. */
 export const STARTER_CLOSET: Garment[] = [
   { id: "tee-white", name: "White crew-neck tee", title: "White cotton crew-neck T-shirt", kind: "tee", category: "Top", color: "White", hex: "#f1f5f9", priceUsd: 18, wears: 42, owned: true },
   { id: "shirt-white", name: "White dress shirt", title: "White long-sleeve button-down shirt", kind: "shirt", category: "Top", color: "White", hex: "#f8fafc", priceUsd: 0, wears: 0, owned: true, priceUnknown: true, imageUrl: "/closet/white-shirt.jpg", garmentPhotoUrl: "https://fitmirror-teal.vercel.app/closet/white-shirt.jpg" },
-  { id: "sweater-grey", name: "Grey knit sweater", title: "Grey knit crew-neck sweater", kind: "sweater", category: "Top", color: "Grey", hex: "#9ca3af", priceUsd: 58, wears: 12, owned: true },
+  { id: "sweatshirt-cream", name: "Cream sweatshirt", title: "Cream crew-neck sweatshirt with Mount Fuji print", kind: "sweater", category: "Top", color: "Cream", hex: "#f5f0e6", priceUsd: 0, wears: 0, owned: true, priceUnknown: true, imageUrl: "/closet/cream-sweatshirt.jpg", garmentPhotoUrl: "https://fitmirror-teal.vercel.app/closet/cream-sweatshirt.jpg" },
   { id: "jacket-anta-down", name: "Black down jacket", title: "Black puffer down jacket", kind: "jacket", category: "Outerwear", color: "Black", hex: "#1f2937", priceUsd: 0, wears: 0, owned: true, priceUnknown: true, imageUrl: "/closet/anta-down-jacket.jpg", garmentPhotoUrl: "https://fitmirror-teal.vercel.app/closet/anta-down-jacket.jpg" },
   { id: "jacket-fleece-black", name: "Black fleece jacket", title: "Black fleece zip-up jacket", kind: "jacket", category: "Outerwear", color: "Black", hex: "#1f2937", priceUsd: 0, wears: 0, owned: true, priceUnknown: true, imageUrl: "/closet/black-fleece-jacket.jpg", garmentPhotoUrl: "https://fitmirror-teal.vercel.app/closet/black-fleece-jacket.jpg" },
   { id: "trousers-black", name: "Black straight trousers", title: "Black straight-leg trousers", kind: "trousers", category: "Bottom", color: "Black", hex: "#1f2937", priceUsd: 52, wears: 30, owned: true },
@@ -128,7 +128,7 @@ const TEMPLATES: Record<Occasion, OutfitTemplate[]> = {
         { category: "Shoes", kinds: ["sneakers"] },
       ],
       newPieceId: "new-overshirt",
-      reason: "Knit + jeans is your go-to combo. Swap the down jacket for an olive overshirt and the whole outfit gets one new anchor piece.",
+      reason: "Sweatshirt + jeans is your go-to combo. Swap the down jacket for an olive overshirt and the whole outfit gets one new anchor piece.",
     },
     {
       name: "Minimal Monday",
@@ -149,7 +149,7 @@ const TEMPLATES: Record<Occasion, OutfitTemplate[]> = {
         { category: "Bottom", kinds: ["skirt"] },
         { category: "Shoes", kinds: ["boots"] },
       ],
-      reason: "Soft knit against a pleated midi skirt, boots to ground it — polished without looking like you tried too hard.",
+      reason: "Soft sweatshirt against a pleated midi skirt, boots to ground it — polished without looking like you tried too hard.",
     },
     {
       name: "Denim Date",
@@ -193,7 +193,7 @@ const TEMPLATES: Record<Occasion, OutfitTemplate[]> = {
         { category: "Shoes", kinds: ["boots"] },
       ],
       newPieceId: "new-trousers",
-      reason: "A fine knit under your down jacket looks considered and calm. Wide-leg charcoal trousers would modernise the silhouette in one move.",
+      reason: "A cream sweatshirt under your down jacket looks considered and calm. Wide-leg charcoal trousers would modernise the silhouette in one move.",
     },
     {
       name: "Quiet Confidence",
@@ -226,7 +226,7 @@ const TEMPLATES: Record<Occasion, OutfitTemplate[]> = {
         { category: "Shoes", kinds: ["sneakers"] },
       ],
       newPieceId: "new-overshirt",
-      reason: "Knit + down jacket for the cold cabin, sneakers for the terminal. An olive overshirt packs flat as a spare layer.",
+      reason: "Sweatshirt + down jacket for the cold cabin, sneakers for the terminal. An olive overshirt packs flat as a spare layer.",
     },
     {
       name: "City Day Out",
