@@ -8,6 +8,12 @@
 //    without spending any of the 100 hackathon credits.
 //  - live (key configured): uploads person + garment via the official
 //    clothsy-ai SDK and waits for the real try-on image.
+//
+// Chaining (full-outfit try-on): the client calls this route once per
+// garment. Step 1 sends the shopper photo as a File; every later step sends
+// personImageUrl = the previous step's resultUrl, and the SDK passes it
+// straight to Clothsy as person: { url }. That is how a whole outfit is
+// rendered on the same body, one credit per garment.
 import { NextRequest, NextResponse } from "next/server";
 import { Clothsy } from "clothsy-ai";
 
@@ -42,7 +48,11 @@ export async function GET() {
 
 /**
  * POST /api/tryon — multipart form:
- *   photo: File (required, JPEG/PNG ≤ 4 MB) — the shopper's full-body photo
+ *   photo: File (required unless personImageUrl is given, JPEG/PNG ≤ 4 MB)
+ *     — the shopper's full-body photo
+ *   personImageUrl: string (optional) — public HTTPS URL of a person photo,
+ *     e.g. the previous chain step's resultUrl. Used instead of `photo`
+ *     for chained steps, so the client never has to download + re-upload.
  *   title: string — garment title, e.g. "Indigo denim jacket"
  *   garmentPhoto: File (optional) — a photo of the garment
  *   garmentUrl: string (optional) — public HTTPS URL of a garment photo
@@ -66,14 +76,25 @@ export async function POST(request: NextRequest) {
   }
 
   const photo = form.get("photo");
-  if (!(photo instanceof File) || photo.size === 0) {
-    return NextResponse.json({ error: "A shopper photo is required." }, { status: 400 });
+  const hasPhotoFile = photo instanceof File && photo.size > 0;
+  const personImageUrl =
+    typeof form.get("personImageUrl") === "string"
+      ? (form.get("personImageUrl") as string)
+      : "";
+  const hasPersonUrl = personImageUrl.startsWith("https://");
+  if (!hasPhotoFile && !hasPersonUrl) {
+    return NextResponse.json(
+      { error: "A shopper photo is required (photo file or personImageUrl)." },
+      { status: 400 },
+    );
   }
-  if (photo.size > 4 * 1024 * 1024) {
-    return NextResponse.json({ error: "Photo must be under 4 MB." }, { status: 400 });
-  }
-  if (!["image/jpeg", "image/png"].includes(photo.type)) {
-    return NextResponse.json({ error: "Photo must be a JPEG or PNG." }, { status: 400 });
+  if (hasPhotoFile) {
+    if ((photo as File).size > 4 * 1024 * 1024) {
+      return NextResponse.json({ error: "Photo must be under 4 MB." }, { status: 400 });
+    }
+    if (!["image/jpeg", "image/png"].includes((photo as File).type)) {
+      return NextResponse.json({ error: "Photo must be a JPEG or PNG." }, { status: 400 });
+    }
   }
 
   const title = String(form.get("title") ?? "Garment").slice(0, 120) || "Garment";
@@ -83,11 +104,13 @@ export async function POST(request: NextRequest) {
 
   // ---- Mock mode: no key, no external call, no credits spent. ----
   if (!hasKey()) {
-    const bytes = await photo.arrayBuffer();
+    const resultUrl = hasPhotoFile
+      ? toDataUrl(await (photo as File).arrayBuffer(), (photo as File).type || "image/jpeg")
+      : personImageUrl;
     return NextResponse.json({
       mode: "mock",
       tryonId: `mock-${requestId ?? Date.now()}`,
-      resultUrl: toDataUrl(bytes, photo.type || "image/jpeg"),
+      resultUrl,
       message:
         "MOCK PREVIEW — the Clothsy API key is not configured yet. This preview composites the garment illustration onto your photo in your browser; it is not an AI-generated try-on. The real try-on activates as soon as the key arrives.",
     });
@@ -111,10 +134,18 @@ export async function POST(request: NextRequest) {
 
   try {
     const clothsy = new Clothsy(); // reads CLOTHSY_API_KEY from env
-    const person = await clothsy.images.upload(await photo.arrayBuffer(), {
-      contentType: photo.type === "image/png" ? "image/png" : "image/jpeg",
-      filename: "shopper.jpg",
-    });
+    // Step 1 of a chain uploads the shopper photo; later steps pass the
+    // previous result straight back as a URL (Clothsy accepts either).
+    const person = hasPersonUrl
+      ? { url: personImageUrl }
+      : {
+          imageId: (
+            await clothsy.images.upload(await (photo as File).arrayBuffer(), {
+              contentType: (photo as File).type === "image/png" ? "image/png" : "image/jpeg",
+              filename: "shopper.jpg",
+            })
+          ).id,
+        };
 
     const garment =
       garmentPhoto instanceof File && garmentPhoto.size > 0
@@ -130,7 +161,7 @@ export async function POST(request: NextRequest) {
         : { url: garmentUrl as string };
 
     const done = await clothsy.tryons.run({
-      person: { imageId: person.id },
+      person,
       garment,
       title,
       consent: true,
