@@ -569,7 +569,7 @@ export default function Home() {
               </button>
             </div>
             <p className="mt-2 text-xs text-stone-500">
-              Tip: a garment photo unlocks a real Clothsy try-on for that piece once the live key arrives. Illustrated pieces render as mock previews.
+              Tip: a garment photo unlocks a real Clothsy try-on for that piece. Illustrated pieces render as mock previews.
             </p>
           </div>
         </section>
@@ -735,7 +735,7 @@ export default function Home() {
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
             <li>Your photo is uploaded from our server only (<code className="text-amber-300">POST /images</code>), then a try-on is started with the garment image, its title, and <code className="text-amber-300">consent: true</code>.</li>
             <li>The API key is held server-side in <code className="text-amber-300">CLOTHSY_API_KEY</code> — it never ships to the browser.</li>
-            <li>One credit per finished try-on; failed try-ons are refunded by Clothsy. This demo runs in mock mode until the hackathon key arrives, so no credits are spent while building.</li>
+            <li>One credit per finished try-on; failed try-ons are refunded by Clothsy. Live try-ons run on the real API now — the demo model still renders mock previews only.</li>
             <li>Every result is labelled AI-generated, and try-ons only run on photos of consenting adults.</li>
             <li>The demo model is an original illustration, not a photo of a person — it only ever renders mock previews, never a live try-on.</li>
           </ul>
