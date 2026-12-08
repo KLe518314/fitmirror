@@ -66,8 +66,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "invalid request" }, { status: 400 });
   }
   const fallback = { reason: body.fallbackReason, source: "rules" as const };
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return NextResponse.json(fallback);
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) {
+    console.error("[stylist] GEMINI_API_KEY is not configured");
+    return NextResponse.json(fallback);
+  }
 
   const cacheKey = [body.occasion, ...body.pieces, body.newPiece ?? ""].join(
     "|",
@@ -75,8 +78,8 @@ export async function POST(req: NextRequest) {
   const cached = cache.get(cacheKey);
   if (cached) return NextResponse.json({ reason: cached, source: "llm" });
 
-  const model = process.env.GEMINI_MODEL || DEFAULT_MODEL;
-  const baseUrl = process.env.GEMINI_API_BASE_URL || DEFAULT_BASE_URL;
+  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
+  const baseUrl = process.env.GEMINI_API_BASE_URL?.trim() || DEFAULT_BASE_URL;
   try {
     const res = await fetch(
       `${baseUrl}/v1beta/models/${model}:generateContent`,
@@ -93,18 +96,28 @@ export async function POST(req: NextRequest) {
         signal: AbortSignal.timeout(8000),
       },
     );
-    if (!res.ok) return NextResponse.json(fallback);
+    if (!res.ok) {
+      const detail = (await res.text()).slice(0, 500);
+      console.error(`[stylist] Gemini request failed: HTTP ${res.status} ${detail}`);
+      return NextResponse.json(fallback);
+    }
     const data = await res.json();
     const text = data?.candidates?.[0]?.content?.parts
       ?.map((p: { text?: string }) => p.text ?? "")
       .join("")
       .trim()
       .slice(0, 600);
-    if (!text) return NextResponse.json(fallback);
+    if (!text) {
+      console.error("[stylist] Gemini response contained no text");
+      return NextResponse.json(fallback);
+    }
     if (cache.size >= CACHE_MAX) cache.clear();
     cache.set(cacheKey, text);
     return NextResponse.json({ reason: text, source: "llm" });
-  } catch {
+  } catch (error) {
+    console.error(
+      `[stylist] Gemini request error: ${error instanceof Error ? error.message : "unknown error"}`,
+    );
     return NextResponse.json(fallback);
   }
 }
