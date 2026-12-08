@@ -15,7 +15,12 @@ import {
   type Occasion,
   type Outfit,
 } from "@/lib/closet";
-import { explainOutfit } from "@/lib/stylist";
+import {
+  explainOutfit,
+  fetchLlmExplanation,
+  outfitKey,
+  type OutfitExplanation,
+} from "@/lib/stylist";
 
 const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
 
@@ -200,6 +205,11 @@ export default function Home() {
   >(null);
 
   const [lookbook, setLookbook] = useState<Look[]>([]);
+  /** LLM stylist rationales by outfitKey, filled in as /api/stylist answers. */
+  const [llmReasons, setLlmReasons] = useState<
+    Record<string, OutfitExplanation>
+  >({});
+  const llmFetchedRef = useRef<Set<string>>(new Set());
   const photoInputRef = useRef<HTMLInputElement>(null);
   const garmentInputRef = useRef<HTMLInputElement>(null);
 
@@ -237,6 +247,21 @@ export default function Home() {
     () => (occasion ? planOutfits(occasion, closet) : []),
     [occasion, closet],
   );
+
+  // Upgrade outfit reasons with LLM rationales when the server offers them;
+  // rule-based text shows instantly and stays if the LLM is unavailable.
+  useEffect(() => {
+    outfits.forEach((outfit) => {
+      const key = outfitKey(outfit);
+      if (llmFetchedRef.current.has(key)) return;
+      llmFetchedRef.current.add(key);
+      fetchLlmExplanation(outfit).then((expl) => {
+        if (expl.source === "llm") {
+          setLlmReasons((prev) => ({ ...prev, [key]: expl }));
+        }
+      });
+    });
+  }, [outfits]);
 
   /** The outfit with the most chainable real-photo pieces across all
       occasions — the one the hero "try it on the stand-in" button runs. */
@@ -873,7 +898,8 @@ export default function Home() {
           {occasion && (
             <div className="mt-5 grid gap-4 lg:grid-cols-3">
               {outfits.map((outfit) => {
-                const expl = explainOutfit(outfit);
+                const expl =
+                  llmReasons[outfitKey(outfit)] ?? explainOutfit(outfit);
                 const hero = heroGarment(outfit);
                 const chainable = chainableItems(outfit);
                 return (
@@ -886,6 +912,11 @@ export default function Home() {
                         </span>
                       </div>
                       <p className="mt-1 text-sm text-stone-600">{expl.reason}</p>
+                      {expl.source === "llm" && (
+                        <span className="mt-1 inline-block rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-bold text-violet-800">
+                          AI stylist
+                        </span>
+                      )}
                       <p className="mt-1 text-xs text-stone-500">
                         Avg. {fmtUsd(outfit.costPerWear)}/wear · {outfit.items.length} pieces
                         {outfit.newPiece ? ` · Buy: ${outfit.newPiece.name} (${fmtUsd(outfit.newPiece.priceUsd)})` : " · Nothing to buy"}

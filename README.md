@@ -32,7 +32,9 @@ the one piece you're actually missing.
   1 credit per finished try-on; failures are refunded by Clothsy.
 
 The API key lives server-side only in `CLOTHSY_API_KEY` and never reaches
-the browser.
+the browser. Outfit reasons are upgraded by Google Gemini when
+`GEMINI_API_KEY` is set (server-side only, `app/api/stylist/route.ts`);
+without it they stay rule-based.
 
 ## Run it
 
@@ -43,7 +45,8 @@ npm run dev                  # http://localhost:3000
 npm run build                # production build
 ```
 
-Deploy: import this repo into Vercel and set `CLOTHSY_API_KEY` under
+Deploy: import this repo into Vercel and set `CLOTHSY_API_KEY` (and
+optionally `GEMINI_API_KEY` for LLM outfit reasons) under
 Settings → Environment Variables.
 
 ## Roadmap

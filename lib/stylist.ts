@@ -1,12 +1,8 @@
 // FitMirror — outfit reasoning.
-// TODAY: rule-based reasons from lib/closet.ts (no LLM call, no cost, works offline).
-// LLM HOOK (next step, after the Clothsy key lands):
-//   Swap `explainOutfit` to call Google Gemini (free tier) or an OpenRouter
-//   free model with a prompt like:
-//     "You are a stylist. Occasion: {occasion}. Outfit pieces: {titles}.
-//      Explain in 2 sentences why this works and what to buy, if anything."
-//   and fall back to the rule-based reason when the LLM is unavailable.
-//   Keep the key server-side (GEMINI_API_KEY in .env.local) — never in the browser.
+// Rule-based reasons render instantly (lib/closet.ts). When the server has
+// GEMINI_API_KEY configured, /api/stylist upgrades each reason with a
+// Google Gemini stylist rationale; any failure keeps the rule-based text.
+// The key stays server-side — the browser only ever sees the finished text.
 import type { Outfit } from "./closet";
 
 export interface OutfitExplanation {
@@ -14,8 +10,45 @@ export interface OutfitExplanation {
   source: "rules" | "llm";
 }
 
-/** Returns the outfit's reason. LLM-backed once GEMINI_API_KEY is configured. */
+/** Instant rule-based explanation (also the fallback). */
 export function explainOutfit(outfit: Outfit): OutfitExplanation {
-  // TODO(llm): if (process.env.GEMINI_API_KEY) → call Gemini, fallback to rules.
   return { reason: outfit.reason, source: "rules" };
+}
+
+/** Stable key for an outfit's current pieces, for caching LLM reasons. */
+export function outfitKey(outfit: Outfit): string {
+  return [
+    outfit.id,
+    ...outfit.items.map((g) => g.id),
+    outfit.newPiece?.id ?? "",
+  ].join("|");
+}
+
+/** Ask the server for an LLM rationale; falls back to rules on any error. */
+export async function fetchLlmExplanation(
+  outfit: Outfit,
+): Promise<OutfitExplanation> {
+  try {
+    const res = await fetch("/api/stylist", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        occasion: outfit.occasion,
+        pieces: outfit.items.map((g) => g.name),
+        newPiece: outfit.newPiece?.name ?? null,
+        fallbackReason: outfit.reason,
+      }),
+    });
+    if (!res.ok) return explainOutfit(outfit);
+    const data = await res.json();
+    if (typeof data?.reason === "string" && data.reason) {
+      return {
+        reason: data.reason,
+        source: data.source === "llm" ? "llm" : "rules",
+      };
+    }
+    return explainOutfit(outfit);
+  } catch {
+    return explainOutfit(outfit);
+  }
 }
